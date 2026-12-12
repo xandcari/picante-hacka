@@ -11,9 +11,11 @@ from .seguridad import (
     anotar_fallo,
     cerrar_sesion,
     demasiados_intentos,
+    devolver_intento,
     error_clave,
     iniciar_sesion,
     limpiar_fallos,
+    reservar_intentos,
     texto_limpio,
 )
 
@@ -102,11 +104,12 @@ def login():
         clave_cuenta = f"cuenta:{email}"
         clave_ip_cuenta = f"ip-cuenta:{request.remote_addr}:{email}"
 
-        if (
-            demasiados_intentos(clave_ip_cuenta, maximo=LOGIN_IP_CUENTA, ventana=VENTANA_LOGIN)
-            or demasiados_intentos(clave_ip, maximo=LOGIN_IP, ventana=VENTANA_LOGIN)
-            or demasiados_intentos(clave_cuenta, maximo=LOGIN_CUENTA, ventana=VENTANA_LOGIN)
-        ):
+        # Se revisa y se anota el intento de una vez, antes del hash lento (ver reservar_intentos).
+        if not reservar_intentos([
+            (clave_ip_cuenta, LOGIN_IP_CUENTA, VENTANA_LOGIN),
+            (clave_ip, LOGIN_IP, VENTANA_LOGIN),
+            (clave_cuenta, LOGIN_CUENTA, VENTANA_LOGIN),
+        ]):
             abort(429)
 
         usuario = get_db().execute(
@@ -115,15 +118,15 @@ def login():
         hash_guardado = usuario["password_hash"] if usuario else HASH_FALSO
 
         if usuario and check_password_hash(hash_guardado, clave):
+            # Entró bien: no cuenta como fallo (en la IP y la cuenta se devuelve el intento anotado).
             limpiar_fallos(clave_ip_cuenta)
+            devolver_intento(clave_ip)
+            devolver_intento(clave_cuenta)
             iniciar_sesion(usuario["id"])
             return redirect(_destino_seguro(request.args.get("siguiente")))
 
         if not usuario:
             check_password_hash(hash_guardado, clave)
-        anotar_fallo(clave_ip)
-        anotar_fallo(clave_cuenta)
-        anotar_fallo(clave_ip_cuenta)
         # El mismo mensaje si falla el email o la contraseña.
         flash("Email o contraseña incorrectos.")
     return render_template("auth/login.html")
