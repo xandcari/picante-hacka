@@ -194,6 +194,40 @@ def anotar_fallo(clave):
         _intentos[clave].append(ahora)
 
 
+def reservar_intentos(limites):
+    """Revisa y anota un intento de una sola vez, con el candado tomado.
+
+    `limites` es una lista de (clave, maximo, ventana). Si alguna ya llegó a su máximo no anota nada
+    y devuelve False; si no, anota un intento en todas y devuelve True. Se anota ANTES de la
+    verificación lenta (el hash de la contraseña): si se revisara antes y se anotara después,
+    varios pedidos simultáneos pasarían la revisión a la vez y saltearían el límite.
+    """
+    ahora = time.time()
+    with _candado:
+        _limpiar_viejas(ahora)
+        for clave, maximo, ventana in limites:
+            cola = _intentos.get(clave)
+            if not cola:
+                continue
+            while cola and ahora - cola[0] > ventana:
+                cola.popleft()
+            if len(cola) >= maximo:
+                return False
+        for clave, _maximo, _ventana in limites:
+            _intentos[clave].append(ahora)
+        return True
+
+
+def devolver_intento(clave):
+    """Saca el intento anotado por reservar_intentos (el login salió bien: no fue un fallo)."""
+    with _candado:
+        cola = _intentos.get(clave)
+        if cola:
+            cola.pop()
+            if not cola:
+                del _intentos[clave]
+
+
 def limpiar_fallos(clave):
     with _candado:
         _intentos.pop(clave, None)
