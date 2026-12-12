@@ -6,6 +6,29 @@ import secrets
 from flask import Flask, render_template
 
 
+# Valores de ejemplo de la documentación: si se usaron en serio, las firmas y las cookies se falsifican.
+CLAVES_DE_EJEMPLO = {"algo-largo-y-al-azar", "otro-secreto", "dev", "secret", "changeme", "cambiar"}
+
+
+def avisos_de_arranque(entorno):
+    """Lista de avisos sobre la configuración. Nunca incluye el valor de un secreto."""
+    avisos = []
+    for variable in ("SECRET_KEY", "PAGO_SECRETO"):
+        valor = entorno.get(variable) or ""
+        if valor and (len(valor) < 32 or valor in CLAVES_DE_EJEMPLO):
+            avisos.append(f"{variable} es corta (menos de 32 caracteres) o de ejemplo: generar una con "
+                          "python -c \"import secrets; print(secrets.token_hex(32))\".")
+    if not entorno.get("PAGO_SECRETO"):
+        avisos.append("falta PAGO_SECRETO: se usa uno al azar por proceso (con varios workers no coincidiría).")
+    if entorno.get("PAGO_SIMULADO", "0") == "1":
+        avisos.append("PAGO_SIMULADO=1: cualquier cliente con sesión puede marcar su pedido como pagado. "
+                      "Solo para demo; apagarlo en una operación comercial.")
+    if entorno.get("COOKIE_SEGURA") == "1" and entorno.get("PROXIES", "0") in ("", "0"):
+        avisos.append("COOKIE_SEGURA=1 sin PROXIES: si hay un proxy o túnel adelante, todos los clientes "
+                      "comparten una IP y el límite de intentos los bloquea juntos. Poner PROXIES=1.")
+    return avisos
+
+
 def create_app():
     app = Flask(__name__, instance_relative_config=True)
     os.makedirs(app.instance_path, exist_ok=True)
@@ -15,6 +38,9 @@ def create_app():
         # Sin SECRET_KEY se genera una al azar: las sesiones se pierden al reiniciar.
         clave = secrets.token_hex(32)
         print("AVISO: falta SECRET_KEY, se usa una clave temporal.")
+
+    for aviso in avisos_de_arranque(os.environ):
+        print(f"AVISO: {aviso}")
 
     app.config.update(
         SECRET_KEY=clave,
