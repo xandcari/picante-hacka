@@ -35,6 +35,21 @@ LOGIN_IP_CUENTA = 5
 LOGIN_IP = 20
 LOGIN_CUENTA = 50
 VENTANA_LOGIN = 300
+# Contraseñas que cualquier diccionario de ataque prueba primero (todas de 8 o más caracteres).
+CLAVES_COMUNES = {
+    "12345678", "123456789", "12341234", "87654321", "11111111", "00000000",
+    "password", "password1", "password123", "qwertyui", "qwerty123", "qwertyuiop", "abc12345",
+    "iloveyou", "letmein1", "admin123", "contrasena", "contraseña", "contrasena1", "contraseña1",
+    "picante123", "tienda123", "bienvenido", "bienvenida", "argentina", "boca1234", "riverplate",
+}
+
+
+def clave_debil(clave, email):
+    """True si la clave es una de las más comunes, un solo carácter repetido o igual al email."""
+    minuscula = clave.lower()
+    return minuscula in CLAVES_COMUNES or len(set(clave)) == 1 or minuscula == email.lower()
+
+
 # Registro: 10 intentos por IP por hora (evita crear cuentas o probar emails en masa).
 REGISTROS_POR_HORA = 10
 
@@ -75,6 +90,8 @@ def registro():
             flash("El email no es válido.")
         elif error_clave(clave):
             flash(error_clave(clave))
+        elif clave_debil(clave, email):
+            flash("Esa contraseña es muy fácil de adivinar. Elegí otra.")
         else:
             db = get_db()
             try:
