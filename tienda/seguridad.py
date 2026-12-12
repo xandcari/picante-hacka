@@ -120,6 +120,10 @@ def cerrar_sesion():
 # incluidos los que dan vuelta el texto (U+202E y similares).
 _PERMITIDOS_MULTILINEA = {"\n", "\t"}
 _INVISIBLES_OK = {"\u200d"}
+# Caracteres que se ven como un hueco en blanco pero no son espacios (Hangul filler, Braille vacío,
+# selectores de Hangul, vocales khmer inherentes, separador mongol) más los separadores de línea
+# y párrafo (categorías Zl y Zp): permiten nombres o reseñas de apariencia vacía o partidos.
+_HUECOS = {"\u3164", "\u2800", "\u115f", "\u1160", "\uffa0", "\u17b4", "\u17b5", "\u180e"}
 
 
 def texto_limpio(valor, largo=None, multilinea=False):
@@ -128,7 +132,7 @@ def texto_limpio(valor, largo=None, multilinea=False):
     for c in texto:
         if c in _INVISIBLES_OK or (multilinea and c in _PERMITIDOS_MULTILINEA):
             continue
-        if unicodedata.category(c) in ("Cc", "Cf", "Cs", "Co"):
+        if c in _HUECOS or unicodedata.category(c) in ("Cc", "Cf", "Cs", "Co", "Zl", "Zp"):
             return None
     return texto[:largo] if largo else texto
 
