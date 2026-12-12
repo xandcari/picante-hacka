@@ -211,6 +211,10 @@ def _headers(respuesta):
     respuesta.headers["Referrer-Policy"] = "same-origin"
     # La tienda no usa cámara, micrófono, ubicación ni la API de pagos del navegador: se apagan.
     respuesta.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
+    # Aislamiento: otras páginas no pueden quedar con una referencia a esta ventana (COOP) ni
+    # incrustar sus recursos (CORP). La tienda no comparte nada con otros sitios.
+    respuesta.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    respuesta.headers["Cross-Origin-Resource-Policy"] = "same-origin"
     # HSTS en producción: con COOKIE_SEGURA=1 el sitio va siempre por HTTPS
     # (aunque el HTTPS lo termine el proxy de la plataforma).
     if request.is_secure or current_app.config.get("SESSION_COOKIE_SECURE"):
