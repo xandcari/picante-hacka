@@ -150,7 +150,8 @@ def _revisar_csrf():
         return
     enviado = request.form.get("csrf", "")
     esperado = session.get("csrf", "")
-    if not esperado or not hmac.compare_digest(enviado, esperado):
+    # Se compara en bytes: compare_digest con un str que no es ASCII lanza TypeError (500).
+    if not esperado or not hmac.compare_digest(enviado.encode("utf-8", "replace"), esperado.encode("utf-8", "replace")):
         abort(400)
 
 
