@@ -222,7 +222,8 @@ def firmar(cuerpo: bytes) -> str:
 
 def procesar_aviso_pago(cuerpo: bytes, firma: str) -> bool:
     """Marca la orden como pagada solo si la firma es válida y el monto coincide."""
-    if not firma or not hmac.compare_digest(firmar(cuerpo), firma):
+    # Se compara en bytes: compare_digest con un str que no es ASCII lanza TypeError (500).
+    if not firma or not hmac.compare_digest(firmar(cuerpo).encode(), firma.encode("utf-8", "replace")):
         return False
     try:
         datos = json.loads(cuerpo)
