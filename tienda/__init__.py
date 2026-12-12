@@ -66,6 +66,11 @@ def create_app():
         return f"$ {centavos / 100:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
     # Errores genéricos: nunca mostrar detalles internos.
+    @app.errorhandler(400)
+    def pedido_invalido(_e):
+        # CSRF vencido o pedido mal armado: la misma página de error de la tienda, no la de Werkzeug.
+        return render_template("error.html", titulo="Pedido no válido", mensaje="Volvé a intentarlo desde la página."), 400
+
     @app.errorhandler(404)
     def no_encontrado(_e):
         return render_template("error.html", titulo="No encontrado", mensaje="La página no existe."), 404
