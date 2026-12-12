@@ -33,8 +33,9 @@ PRECIO_MAX_CENTAVOS = 100_000_000 * 100  # $ 100.000.000
 STOCK_MAX = 1_000_000
 
 # Precio en pesos: solo dígitos, con hasta 2 decimales separados por punto o coma.
-PRECIO_VALIDO = re.compile(r"^(\d{1,9})(?:[.,](\d{1,2}))?$")
-STOCK_VALIDO = re.compile(r"^\d{1,7}$")
+# re.ASCII: sin esa marca \d acepta dígitos de otros alfabetos (por ejemplo "١٢٣").
+PRECIO_VALIDO = re.compile(r"^(\d{1,9})(?:[.,](\d{1,2}))?$", re.ASCII)
+STOCK_VALIDO = re.compile(r"^\d{1,7}$", re.ASCII)
 
 # Extensión permitida -> extensión con la que se guarda.
 EXTENSIONES = {".jpg": ".jpg", ".jpeg": ".jpg", ".png": ".png", ".webp": ".webp"}
